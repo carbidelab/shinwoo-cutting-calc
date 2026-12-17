@@ -175,17 +175,16 @@
   .src-head{display:flex;align-items:center;gap:8px;padding:9px 12px 8px;
     background:var(--panel-2);border-bottom:1px solid var(--panel-line)}
   .src-head .ico{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--amber);opacity:.9}
-  .src-brand{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--amber)}
-  .src-doc{font-size:11.5px;color:var(--panel-ink-2);font-weight:600;margin-left:auto;text-align:right;
+  .src-brand{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--amber)}
+  .src-doc{font-size:12.5px;color:#c9cfd5;font-weight:700;margin-left:auto;text-align:right;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .src-body{padding:10px 12px 11px}
-  .src-main{font-family:var(--mono);font-size:13.5px;font-weight:700;letter-spacing:-.01em;line-height:1.4}
-  .src-main em{font-style:normal;color:var(--green)}
-  .src-cond{margin-top:5px;font-size:11.5px;line-height:1.5;color:var(--panel-ink-2)}
-  .src-note{margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--amber);font-weight:600}
+  .src-main{font-family:var(--mono);font-size:14.5px;font-weight:700;letter-spacing:-.01em;line-height:1.45;color:var(--panel-ink)}
+  .src-cond{margin-top:6px;font-size:13px;line-height:1.55;color:#c9cfd5;font-weight:600}
+  .src-note{margin-top:7px;font-size:13px;line-height:1.55;color:var(--amber);font-weight:700}
   .src-note:empty{display:none}
-  .src-link{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:11px;font-weight:700;
-    color:var(--panel-ink);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.28);padding-bottom:1px}
+  .src-link{display:inline-block;margin-top:9px;font-family:var(--mono);font-size:12.5px;font-weight:700;
+    color:#ffffff;text-decoration:none;border-bottom:1.5px solid rgba(255,255,255,.5);padding-bottom:1px}
 
   /* ---------- reference tab ---------- */
   .h1{display:flex;align-items:center;gap:8px;margin:18px 2px 9px;font-size:15px;font-weight:800;letter-spacing:-.02em}
@@ -218,9 +217,9 @@
     border:1px solid var(--ink);border-radius:5px;padding:1px 6px}
   .srccard .ix{font-family:var(--cond);font-size:11px;letter-spacing:.1em;color:var(--ink-3)}
   .srccard b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.01em;margin-top:6px}
-  .srccard p{margin:3px 0 0;font-size:12px;line-height:1.6;color:var(--ink-2)}
-  .srccard a{display:inline-block;margin-top:7px;font-family:var(--mono);font-size:11px;font-weight:700;
-    color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink-3);word-break:break-all}
+  .srccard p{margin:4px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink);font-weight:600}
+  .srccard a{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:12.5px;font-weight:700;
+    color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--ink-2);word-break:break-all}
 
   .foot{margin:22px 0 6px;text-align:center;font-size:11.5px;color:var(--ink-3);letter-spacing:.02em}
   .foot b{color:var(--ink-2);font-weight:700}
@@ -577,6 +576,12 @@
   function f1(n){ return (Math.round(n*10)/10).toFixed(1); }
   function f2(n){ return (Math.round(n*100)/100).toFixed(2); }
   function f3(n){ return (Math.round(n*1000)/1000).toFixed(3); }
+  function raw(v){ return String(v); }
+  /* min === max(또는 표시값이 같음)이면 단일값만, 다르면 'a~b' */
+  function rangeFmt(lo, hi, fmt){
+    var a = fmt(lo), b = fmt(hi);
+    return a === b ? a : a + '~' + b;
+  }
   function num(n){ return Math.round(n).toLocaleString('ko-KR'); }
   function clamp(v,lo,hi){ return Math.min(hi, Math.max(lo, v)); }
   function isNum(v){ return typeof v === 'number' && isFinite(v); }
@@ -665,7 +670,7 @@
     $('dKey').textContent = (S.tool === 'boring') ? '가공 내경 mm' : 'Ø mm';
 
     /* 추천 버튼 */
-    vcHint.textContent = '추천 ' + (isM ? recVc() : c.vc[0] + '~' + c.vc[1]);
+    vcHint.textContent = '추천 ' + (isM ? recVc() : rangeFmt(c.vc[0], c.vc[1], raw));
     fHint.textContent = '추천 ' + f3(recF());
     vcHint.classList.toggle('on', S.vcCustom);
     fHint.classList.toggle('on', S.fCustom);
@@ -703,7 +708,7 @@
         if (c.ladder[q][1] < lo) lo = c.ladder[q][1];
         if (c.ladder[q][1] > hi) hi = c.ladder[q][1];
       }
-      $('spRange').textContent = 'Vc ' + Math.round(lo) + '~' + Math.round(hi) + ' (Ø' + c.ladder[0][0] + '~' + c.ladder[c.ladder.length-1][0] + ' 표) · fz Ø별';
+      $('spRange').textContent = 'Vc ' + rangeFmt(Math.round(lo), Math.round(hi), raw) + ' (Ø' + c.ladder[0][0] + '~' + c.ladder[c.ladder.length-1][0] + ' 표) · fz Ø별';
     } else {
       extraRow.hidden = false;
       if (S.tool === 'drill' || S.tool === 'step'){
@@ -711,9 +716,9 @@
         $('spExtra').textContent = ok ? f1((PI/4) * S.d * S.d * feedSet / 1000) + ' cm³/min' : '—';
       } else {
         $('spExtraLabel').textContent = 'Vc · f (카탈로그) · Ø' + S.d;
-        $('spExtra').textContent = c.vc[0] + '~' + c.vc[1] + ' m/min · ' + f2(fr[0]) + '~' + f2(fr[1]);
+        $('spExtra').textContent = rangeFmt(c.vc[0], c.vc[1], raw) + ' m/min · ' + rangeFmt(fr[0], fr[1], f2);
       }
-      $('spRange').textContent = 'Vc ' + c.vc[0] + '~' + c.vc[1] + ' · f ' + f2(fr[0]) + '~' + f2(fr[1]) + ' mm/rev';
+      $('spRange').textContent = 'Vc ' + rangeFmt(c.vc[0], c.vc[1], raw) + ' · f ' + rangeFmt(fr[0], fr[1], f2) + ' mm/rev';
     }
 
     /* DRO */
@@ -733,10 +738,12 @@
     /* 출처 명판 */
     $('srcBrand').textContent = src.brand;
     $('srcDoc').textContent = src.doc;
+    /* 숫자는 태그 없이 일반 텍스트로 넣어 어떤 뷰어·텍스트 추출에서도 빠지지 않게 함 */
     if (isM){
-      $('srcMain').innerHTML = 'Ø' + S.d + ' · Vc <em>' + S.vc + '</em> m/min · fz <em>' + f3(S.f) + '</em> mm/날 · ' + S.z + '날';
+      var vcShow = (isNum(S.vc) && S.vc > 0) ? S.vc : recVc();
+      $('srcMain').textContent = 'Ø' + S.d + ' · Vc ' + vcShow + ' m/min · fz ' + f3(S.f) + ' mm/날 · ' + S.z + '날';
     } else {
-      $('srcMain').innerHTML = 'Vc <em>' + c.vc[0] + '~' + c.vc[1] + '</em> m/min · f <em>' + f2(fr[0]) + '~' + f2(fr[1]) + '</em> mm/rev (Ø' + S.d + ')';
+      $('srcMain').textContent = 'Vc ' + rangeFmt(c.vc[0], c.vc[1], raw) + ' m/min · f ' + rangeFmt(fr[0], fr[1], f2) + ' mm/rev (Ø' + S.d + ')';
     }
     $('srcCond').textContent = src.cond;
     $('srcNote').textContent = c.note || '';
@@ -900,13 +907,13 @@
         if (c.ladder){
           var v = Math.round(at(c.ladder, 10, 1));
           var fzv = Math.round(at(c.ladder, 10, 2) * 1000) / 1000;
-          vcTxt = v + '<i>m/min</i>';
+          vcTxt = v + ' <i>m/min</i>';
           fTxt = fzv.toFixed(3);
           fUnitTxt = 'mm/날 fz';
         } else {
-          vcTxt = c.vc[0] + '~' + c.vc[1] + '<i>m/min</i>';
+          vcTxt = rangeFmt(c.vc[0], c.vc[1], raw) + ' <i>m/min</i>';
           var lo = at(c.f, 10, 1), hi = at(c.f, 10, 2);
-          fTxt = f2(lo) + '~' + f2(hi);
+          fTxt = rangeFmt(lo, hi, f2);
           fUnitTxt = 'mm/rev f';
         }
         out.push('<div class="mrow">');
