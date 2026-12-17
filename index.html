@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>신우정밀 절삭조건 계산기</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#e9e5dd;
+    --bg-2:#ded9cf;
+    --surface:#fbfaf6;
+    --surface-2:#f2efe7;
+    --ink:#181a1c;
+    --ink-2:#5d6167;
+    --ink-3:#8b8f95;
+    --line:#d2ccc0;
+    --panel:#15181a;
+    --panel-2:#0b0d0e;
+    --panel-line:#2d3338;
+    --panel-ink:#e8e6e0;
+    --panel-ink-2:#8d959c;
+    --amber:#ffb224;
+    --green:#4de08c;
+    --red:#c33227;
+    --good:#2f7d4f;
+    --font:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --cond:'Barlow Condensed','Pretendard',sans-serif;
+    --rad:13px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1113;--bg-2:#15181a;--surface:#191c1f;--surface-2:#212528;
+      --ink:#eeebe4;--ink-2:#a2a8ae;--ink-3:#767c82;--line:#2c3136;
+      --panel:#080a0b;--panel-2:#000;--panel-line:#242a2e;
+      --panel-ink:#eeebe4;--panel-ink-2:#8b939a;
+      --good:#59c98a;
+    }
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);
+    font-size:16px;line-height:1.45;letter-spacing:-0.01em;
+    background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.018) 0 1px,transparent 1px 7px);
+    padding-bottom:calc(78px + env(safe-area-inset-bottom));
+  }
+  @media (prefers-color-scheme: dark){
+    body{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.016) 0 1px,transparent 1px 7px)}
+  }
+  .wrap{max-width:700px;margin:0 auto;padding:0 14px}
+
+  /* ---------- header ---------- */
+  .top{display:flex;align-items:center;gap:11px;padding:15px 2px 12px}
+  .mill{display:flex;flex-direction:column;align-items:center;width:22px;flex:none}
+  .mill .shank{width:22px;height:7px;border-radius:2px 2px 0 0;background:linear-gradient(180deg,#a8aeb4,#7d8389)}
+  .mill .body{width:22px;height:20px;background:repeating-linear-gradient(58deg,#c3c9ce 0 3px,#7a8086 3px 6.5px);animation:spin 1.5s linear infinite}
+  .mill .tip{width:22px;height:9px;background:linear-gradient(180deg,#9aa1a7,#5f656a);clip-path:polygon(0 0,100% 0,50% 100%)}
+  @keyframes spin{from{background-position:0 0}to{background-position:7.7px 0}}
+  @media (prefers-reduced-motion: reduce){.mill .body{animation:none}}
+  .brand{min-width:0}
+  .brand b{display:block;font-size:16px;font-weight:800;letter-spacing:-0.02em;line-height:1.15}
+  .brand span{display:block;font-size:11.5px;color:var(--ink-2);font-weight:600;letter-spacing:.02em}
+  .top .tagline{margin-left:auto;font-family:var(--cond);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);text-align:right;line-height:1.25}
+
+  /* ---------- DRO panel ---------- */
+  .dro{
+    position:sticky;top:0;z-index:8;background:var(--panel);border:1px solid var(--panel-line);
+    border-radius:16px;padding:12px 14px 10px;overflow:hidden;
+    box-shadow:0 14px 26px -22px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .dro::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;
+    background:linear-gradient(90deg,var(--amber),rgba(255,178,36,.15) 45%,transparent)}
+  .dro-top{font-family:var(--mono);font-size:11.5px;color:var(--panel-ink-2);letter-spacing:.01em;
+    display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dro-top i{font-style:normal;opacity:.45}
+  .dro-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:6px}
+  .dro-cell{padding:2px 0 0;min-width:0}
+  .dro-cell + .dro-cell{border-left:1px solid var(--panel-line);padding-left:12px}
+  .dro-tag{display:flex;align-items:baseline;gap:5px;font-size:12px;font-weight:700;color:var(--panel-ink-2);letter-spacing:.01em}
+  .dro-tag em{font-family:var(--mono);font-style:normal;font-size:10.5px;color:var(--amber);opacity:.85}
+  .dro-num{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+  .dro-num b{
+    font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums;
+    font-size:clamp(30px,10.4vw,46px);line-height:1.06;letter-spacing:-0.035em;
+    color:var(--amber);text-shadow:0 0 20px rgba(255,178,36,.28);
+  }
+  .dro-num.green b{color:var(--green);text-shadow:0 0 20px rgba(77,224,140,.25)}
+  .dro-num i{font-family:var(--cond);font-style:normal;font-size:12.5px;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--panel-ink-2);padding-bottom:3px}
+  .dro-num.bump b{animation:bump .22s ease-out}
+  @keyframes bump{0%{opacity:.35;transform:translateY(-2px)}100%{opacity:1;transform:none}}
+  .dro-foot{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;
+    border-top:1px solid var(--panel-line);font-family:var(--mono);font-size:11.5px;color:var(--panel-ink-2)}
+  .dro-foot .warn{margin-left:auto;font-family:var(--font);font-size:11.5px;color:var(--amber);font-weight:700;display:none}
+  .dro-foot .warn.on{display:block}
+
+  /* ---------- fields ---------- */
+  .field{background:var(--surface);border:1px solid var(--line);border-radius:var(--rad);padding:11px 12px 12px;margin-top:10px}
+  .lbl{display:flex;align-items:center;flex-wrap:wrap;row-gap:5px;font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:8px}
+  .lbl .k{font-family:var(--cond);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+  .lbl .right{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .hintbtn{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-2);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:7px;padding:4px 7px;cursor:pointer}
+  .hintbtn:active{transform:translateY(1px)}
+  .hintbtn.on{color:var(--red);border-color:rgba(195,50,39,.35);background:rgba(195,50,39,.07)}
+
+  .chips{display:grid;gap:6px}
+  .chips.c2{grid-template-columns:1fr 1fr}
+  .chips.c3{grid-template-columns:repeat(3,1fr)}
+  .chip{
+    display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+    padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);
+    color:var(--ink);font-family:var(--font);font-size:14.5px;font-weight:700;cursor:pointer;
+    text-align:left;line-height:1.2;min-width:0;transition:background .12s,border-color .12s;
+  }
+  .chip b{font-family:var(--mono);font-size:13.5px;font-weight:700;letter-spacing:-.02em}
+  .chip span{font-size:10.5px;font-weight:600;color:var(--ink-3);letter-spacing:0}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+  .chip[aria-pressed="true"] span{color:rgba(255,255,255,.62)}
+  @media (prefers-color-scheme: dark){
+    .chip[aria-pressed="true"] span{color:rgba(0,0,0,.55)}
+  }
+  .row{display:flex;gap:8px}
+  .row.two{margin-top:10px}
+  @media (max-width:380px){ .row.two{flex-direction:column} }
+  .row > *{min-width:0}
+  .row.two > .field{flex:1;margin-top:0}
+
+  /* number controls */
+  .numrow{display:flex;align-items:stretch;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2)}
+  .step{width:52px;flex:none;border:0;background:transparent;color:var(--ink);font-size:22px;font-weight:600;
+    cursor:pointer;font-family:var(--font);line-height:1}
+  .step:active{background:rgba(0,0,0,.07)}
+  .numbox{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:5px;
+    padding:7px 4px;border-left:1px solid var(--line);border-right:1px solid var(--line);background:var(--surface)}
+  .numrow > .numbox:only-child{border-left:0;border-right:0}
+  .numbox input{
+    border:0;background:transparent;color:var(--ink);font-family:var(--mono);font-weight:700;
+    font-size:25px;letter-spacing:-.03em;text-align:right;width:100%;max-width:96px;padding:0;
+    appearance:textfield;-moz-appearance:textfield;min-width:0;
+  }
+  .numbox input::-webkit-outer-spin-button,.numbox input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .numbox input:focus{outline:none}
+  .numbox u{text-decoration:none;font-family:var(--cond);font-size:12.5px;letter-spacing:.06em;color:var(--ink-3);
+    text-transform:uppercase;padding-bottom:2px}
+  .quick{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+  .quick button{flex:1;min-width:0;padding:6px 2px;border-radius:7px;border:1px solid var(--line);
+    background:transparent;color:var(--ink-2);font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer}
+  .quick button[aria-pressed="true"]{background:var(--surface-2);border-color:var(--ink-3);color:var(--ink)}
+  .flutchips{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+  .flutchips button{padding:9px 0;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);
+    color:var(--ink);font-family:var(--mono);font-size:14px;font-weight:700;cursor:pointer}
+  .flutchips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+
+  /* spec table */
+  .spec{background:var(--surface);border:1px solid var(--line);border-radius:var(--rad);margin-top:10px;overflow:hidden}
+  .spec .sr{display:flex;align-items:baseline;gap:8px;padding:9px 12px;font-size:13.5px}
+  .spec .sr + .sr{border-top:1px solid var(--line)}
+  .spec .sr[hidden] + .sr{border-top:0}
+  .spec .sr span{color:var(--ink-2);font-weight:600;white-space:nowrap}
+  .spec .sr b{margin-left:auto;font-family:var(--mono);font-size:13.5px;font-weight:700;text-align:right;letter-spacing:-.01em}
+  .spec .sr.gcode b{color:var(--red)}
+  .spec .sr.hint{align-items:flex-start}
+  .spec .sr.hint b{font-family:var(--font);font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:normal;line-height:1.35}
+
+  .note{margin:11px 2px 0;font-size:12px;line-height:1.55;color:var(--ink-3)}
+  .note b{color:var(--ink-2)}
+
+  /* ---------- source plate ---------- */
+  .src{
+    margin-top:10px;border:1px solid var(--panel-line);border-radius:var(--rad);overflow:hidden;
+    background:var(--panel);color:var(--panel-ink);
+  }
+  .src-head{display:flex;align-items:center;gap:8px;padding:9px 12px 8px;
+    background:var(--panel-2);border-bottom:1px solid var(--panel-line)}
+  .src-head .ico{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--amber);opacity:.9}
+  .src-brand{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--amber)}
+  .src-doc{font-size:11.5px;color:var(--panel-ink-2);font-weight:600;margin-left:auto;text-align:right;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .src-body{padding:10px 12px 11px}
+  .src-main{font-family:var(--mono);font-size:13.5px;font-weight:700;letter-spacing:-.01em;line-height:1.4}
+  .src-main em{font-style:normal;color:var(--green)}
+  .src-cond{margin-top:5px;font-size:11.5px;line-height:1.5;color:var(--panel-ink-2)}
+  .src-note{margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--amber);font-weight:600}
+  .src-note:empty{display:none}
+  .src-link{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:11px;font-weight:700;
+    color:var(--panel-ink);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.28);padding-bottom:1px}
+
+  /* ---------- reference tab ---------- */
+  .h1{display:flex;align-items:center;gap:8px;margin:18px 2px 9px;font-size:15px;font-weight:800;letter-spacing:-.02em}
+  .h1::after{content:"";flex:1;height:1px;background:var(--line)}
+  .h1 em{font-family:var(--cond);font-style:normal;font-size:11.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  .lead{margin:0 2px 4px;font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+
+  .mcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--rad);margin-top:9px;overflow:hidden}
+  .mcard-h{display:flex;align-items:baseline;gap:7px;padding:10px 12px 9px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+  .mcard-h b{font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:-.02em}
+  .mcard-h span{font-size:11.5px;color:var(--ink-3);font-weight:600}
+  .mcard-h u{text-decoration:none;margin-left:auto;font-family:var(--cond);font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-3)}
+  .mrow{padding:9px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}
+  .mrow + .mrow{border-top:1px solid var(--line)}
+  .mrow .tn{font-size:13px;font-weight:700;color:var(--ink)}
+  .mrow .tv{font-family:var(--mono);font-size:13px;font-weight:700;text-align:right;letter-spacing:-.02em}
+  .mrow .tv i{font-style:normal;font-family:var(--cond);font-size:10.5px;letter-spacing:.06em;color:var(--ink-3);
+    text-transform:uppercase;padding-left:3px}
+  .mrow .tf{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11.5px;color:var(--ink-2);margin-top:2px}
+  .mrow .tf .fd{font-family:var(--mono);font-weight:700;color:var(--ink)}
+  .mrow .tf .tag{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.02em;
+    border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--ink-2);background:var(--surface-2)}
+  .mrow .tf .warn{color:var(--amber);font-weight:700}
+
+  .srccard{background:var(--surface);border:1px solid var(--line);border-radius:var(--rad);padding:11px 12px;margin-top:8px}
+  .srccard .tagrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .srccard .bd{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.04em;
+    border:1px solid var(--ink);border-radius:5px;padding:1px 6px}
+  .srccard .ix{font-family:var(--cond);font-size:11px;letter-spacing:.1em;color:var(--ink-3)}
+  .srccard b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.01em;margin-top:6px}
+  .srccard p{margin:3px 0 0;font-size:12px;line-height:1.6;color:var(--ink-2)}
+  .srccard a{display:inline-block;margin-top:7px;font-family:var(--mono);font-size:11px;font-weight:700;
+    color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink-3);word-break:break-all}
+
+  .foot{margin:22px 0 6px;text-align:center;font-size:11.5px;color:var(--ink-3);letter-spacing:.02em}
+  .foot b{color:var(--ink-2);font-weight:700}
+
+  /* ---------- tabbar ---------- */
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;
+    background:var(--bg);
+    background:color-mix(in srgb,var(--bg) 88%,transparent);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);
+    padding:7px 8px calc(7px + env(safe-area-inset-bottom));
+  }
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    border:0;background:transparent;color:var(--ink-3);font-family:var(--font);font-size:11px;font-weight:700;
+    padding:5px 0;cursor:pointer;letter-spacing:0}
+  .tab svg{width:21px;height:21px}
+  .tab[aria-selected="true"]{color:var(--ink)}
+  .tab[aria-selected="true"] svg{color:var(--red)}
+  @media (prefers-color-scheme: dark){ .tab[aria-selected="true"] svg{color:var(--amber)} }
+
+  [hidden]{display:none !important}
+
+  @media (min-width:700px){
+    .dro-grid{grid-template-columns:1fr 1fr;gap:18px}
+    .dro-num b{font-size:52px}
+    .dro-cell + .dro-cell{padding-left:20px}
+    .tabbar{justify-content:center;gap:10px}
+    .tab{flex:0 0 190px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="mill" aria-hidden="true"><i class="shank"></i><i class="body"></i><i class="tip"></i></div>
+    <div class="brand">
+      <b>신우정밀</b>
+      <span>절삭조건 계산기</span>
+    </div>
+    <div class="tagline">CATALOG<br>BASED</div>
+  </header>
+
+  <!-- ================= TAB 1 : 조건 계산 ================= -->
+  <main id="tab-calc">
+
+    <section class="dro" aria-live="polite">
+      <div class="dro-top">
+        <span id="droTop">초경 엔드밀 <i>Ø</i>10 <i>·</i> S45C</span>
+      </div>
+      <div class="dro-grid">
+        <div class="dro-cell">
+          <div class="dro-tag">회전수 <em>n</em></div>
+          <div class="dro-num" id="rpmWrap"><b id="rpmOut">4,080</b><i>rpm</i></div>
+        </div>
+        <div class="dro-cell">
+          <div class="dro-tag">이송속도 <em>F</em></div>
+          <div class="dro-num green" id="fWrap"><b id="fOut">636</b><i>mm/min</i></div>
+        </div>
+      </div>
+      <div class="dro-foot">
+        <span id="droFoot">4날 · fz 0.039 · Vc 128</span>
+        <span class="warn" id="droWarn"></span>
+      </div>
+    </section>
+
+    <div class="field">
+      <div class="lbl">공구 종류 <span class="k">Tool</span></div>
+      <div class="chips c2" id="toolChips" role="group" aria-label="공구 종류">
+        <button class="chip" data-tool="em" aria-pressed="true">초경 엔드밀</button>
+        <button class="chip" data-tool="drill" aria-pressed="false">초경 드릴</button>
+        <button class="chip" data-tool="step" aria-pressed="false">스텝드릴</button>
+        <button class="chip" data-tool="boring" aria-pressed="false">보링바</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="lbl">피삭재 <span class="k">Material</span></div>
+      <div class="chips c3" id="matChips" role="group" aria-label="피삭재">
+        <button class="chip" data-mat="s45c" aria-pressed="true"><b>S45C</b><span>연강</span></button>
+        <button class="chip" data-mat="sus" aria-pressed="false"><b>SUS304</b><span>스텐</span></button>
+        <button class="chip" data-mat="al" aria-pressed="false"><b>AL6061</b><span>알루미늄</span></button>
+        <button class="chip" data-mat="fc" aria-pressed="false"><b>FC250</b><span>회주철</span></button>
+        <button class="chip" data-mat="skd" aria-pressed="false"><b>SKD11</b><span>합금공구강</span></button>
+        <button class="chip" data-mat="nak" aria-pressed="false"><b>NAK80</b><span>프리하든</span></button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="lbl">공구 직경 <span class="k" id="dKey">Ø mm</span></div>
+      <div class="numrow">
+        <button class="step" data-step="d" data-dir="-1" aria-label="직경 줄이기">−</button>
+        <div class="numbox"><input id="dIn" type="number" inputmode="decimal" step="0.5" min="0.5" max="200" value="10" aria-label="공구 직경 mm"><u>mm</u></div>
+        <button class="step" data-step="d" data-dir="1" aria-label="직경 늘리기">+</button>
+      </div>
+      <div class="quick" id="quickD">
+        <button data-qd="3">3</button><button data-qd="6">6</button><button data-qd="8">8</button>
+        <button data-qd="10">10</button><button data-qd="12">12</button><button data-qd="16">16</button>
+        <button data-qd="20">20</button><button data-qd="25">25</button>
+      </div>
+    </div>
+
+    <div class="field" id="fieldZ">
+      <div class="lbl">날수 <span class="k">Z</span></div>
+      <div class="flutchips" id="zChips" role="group" aria-label="날수">
+        <button data-z="1" aria-pressed="false">1</button>
+        <button data-z="2" aria-pressed="false">2</button>
+        <button data-z="3" aria-pressed="false">3</button>
+        <button data-z="4" aria-pressed="true">4</button>
+        <button data-z="6" aria-pressed="false">6</button>
+        <button data-z="8" aria-pressed="false">8</button>
+      </div>
+    </div>
+
+    <div class="row two">
+      <div class="field">
+        <div class="lbl">절삭속도 <span class="k">Vc</span>
+          <span class="right"><button class="hintbtn" data-apply="vc" id="vcHint">추천 128</button></span>
+        </div>
+        <div class="numrow">
+          <div class="numbox"><input id="vcIn" type="number" inputmode="decimal" step="5" min="5" max="900" value="128" aria-label="절삭속도 Vc m/min"><u>m/min</u></div>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl"><span id="fLabel">날당 이송</span> <span class="k" id="fKey">fz</span>
+          <span class="right"><button class="hintbtn" data-apply="f" id="fHint">추천 0.039</button></span>
+        </div>
+        <div class="numrow">
+          <div class="numbox"><input id="fzIn" type="number" inputmode="decimal" step="0.005" min="0.001" max="2" value="0.039" aria-label="이송"><u id="fUnit">mm</u></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="sr"><span>1회전 이송</span><b id="spRev">0.156 mm/rev</b></div>
+      <div class="sr"><span>기계 설정값</span><b id="spSet">S4,080 · F640</b></div>
+      <div class="sr" id="spExtraRow"><span id="spExtraLabel">구멍 제거량 (추정)</span><b id="spExtra">—</b></div>
+      <div class="sr hint"><span>카탈로그 범위</span><b id="spRange">—</b></div>
+      <div class="sr gcode"><span>G코드</span><b id="spGcode">S4080 M03 / F636</b></div>
+    </div>
+
+    <div class="src" id="srcBox">
+      <div class="src-head">
+        <span class="ico">SOURCE</span>
+        <span class="src-brand" id="srcBrand">YG-1</span>
+        <span class="src-doc" id="srcDoc">4G MILL · p.836</span>
+      </div>
+      <div class="src-body">
+        <div class="src-main" id="srcMain">—</div>
+        <div class="src-cond" id="srcCond"></div>
+        <div class="src-note" id="srcNote"></div>
+        <a class="src-link" id="srcLink" href="#" rel="noreferrer">카탈로그 원문 보기 ↗</a>
+      </div>
+    </div>
+
+    <p class="note" id="noteMain">카탈로그 추천값은 <b>출발점</b>입니다. 기계 강성·공구 돌출·쿨런트·소재 경도에 따라 조정하세요.</p>
+
+  </main>
+
+  <!-- ================= TAB 2 : 카탈로그 기준표 ================= -->
+  <main id="tab-ref" hidden>
+
+    <p class="lead" style="margin-top:14px">
+      아래 값은 공개된 공구 제조사 카탈로그의 <b>추천 절삭조건표</b>에서 그대로 가져온 것입니다.
+      표에 없는 값은 추측해 넣지 않았고, 다른 열을 빌려 쓴 경우에는 그 사실을 표시했습니다.
+    </p>
+
+    <div id="matrix"></div>
+
+    <div class="h1">참조한 카탈로그 <em>Sources</em></div>
+    <div id="sourceList"></div>
+
+    <div class="h1">읽는 법 <em>Notes</em></div>
+    <p class="lead">
+      · Vc는 공구 <b>바깥지름</b> 기준 절삭속도이고, n = 1000 × Vc ÷ (π × D) 로 회전수를 냅니다.<br>
+      · 엔드밀 fz는 <b>날당</b> 이송, 드릴·스텝드릴·보링바 f는 <b>회전당</b> 이송입니다.<br>
+      · 카탈로그가 Ø별로 값을 주는 경우 그 표의 Ø 사이는 선형 보간해 씁니다.<br>
+      · 범위로만 주는 Vc는 계산에 <b>범위 중앙값</b>을 쓰고, 범위는 화면에 같이 표시합니다.<br>
+      · 담금질 경도·쿨런트·돌출 길이가 다르면 카탈로그의 감속 안내를 따르세요.
+    </p>
+
+    <p class="foot"><b>참고용 · 신우정밀</b></p>
+  </main>
+</div>
+
+<nav class="tabbar" role="tablist" aria-label="화면 전환">
+  <button class="tab" role="tab" data-tab="calc" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 12l4.2-3.4"/><path d="M12 4.6v1.6M19.4 12h-1.6M12 19.4v-1.6M4.6 12h1.6"/></svg>
+    <span>절삭조건</span>
+  </button>
+  <button class="tab" role="tab" data-tab="ref" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h7.5a2.5 2.5 0 0 1 2.5 2.5v12a2 2 0 0 0-2-2H4z"/><path d="M20 4.5h-7.5A2.5 2.5 0 0 0 10 7v12a2 2 0 0 1 2-2h8z"/></svg>
+    <span>카탈로그 기준·출처</span>
+  </button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     1. 출처 (실제로 확인한 카탈로그 문서)
+     ========================================================= */
+  var SRC = {
+    yg4g: {
+      brand:'YG-1',
+      short:'YG-1 4G MILL',
+      doc:'4G MILL · p.836',
+      docLong:'YG-1 종합 카탈로그 2019 · p.836 「CARBIDE, 4 FLUTE / SEME36, SEME71 · RECOMMENDED CUTTING CONDITIONS」',
+      cond:'4날 초경 엔드밀, Ø별 RPM·FEED·Vc·fz 표. 카탈로그에 ap·ae 열은 없습니다.',
+      url:'https://online.anyflip.com/mazo/hvha/files/basic-html/page836.html'
+    },
+    ygalu: {
+      brand:'YG-1',
+      short:'YG-1 ALU-POWER',
+      doc:'ALU-POWER E5E48 · p.29',
+      docLong:'YG-1 ALU-POWER 카탈로그 · E5E48 (초경 2날 45° 헬릭스) · RECOMMENDED CUTTING CONDITIONS 「2 FLUTE - SIDE CUTTING」',
+      cond:'2날 초경, 측면가공 ap 1.0D · ae 0.25D(Ø1~10) / 0.5D(Ø12~20), 무코팅, 알루미늄 압출재.',
+      url:'https://tooler.com/attachments/itemgroups/YG-1_Alu-Power_E5E48.pdf'
+    },
+    osgado: {
+      brand:'OSG',
+      short:'OSG ADO-3D',
+      doc:'ADO-3D/5D · Vc 표',
+      docLong:'OSG 「AD & ADO SERIES」 카탈로그 · ADO-3D/5D/ADO-PLT 추천 절삭조건 (Vc 및 Ø별 S·F)',
+      cond:'초경 내부급유 드릴 3D, 수용성 절삭유(내부급유) 기준. 피삭재별 Vc와 Ø별 이송(mm/rev).',
+      url:'https://nl.osgeurope.com/media/pdf/Brochure-AD-ADO-SERIES-VOL3-EU-EN-WEB.pdf'
+    },
+    osgadox: {
+      brand:'OSG',
+      short:'OSG ADOX-3D',
+      doc:'ADOX-3D · 프리하든',
+      docLong:'OSG 「AD & ADO(X) SERIES」 카탈로그 · ADOX-3D/5D/8D 추천 절삭조건 「Prehardened Steel SKD61 (unquenched) 34~40HRC」 열',
+      cond:'프리하든강(HRC34~40) 기준. 3D, 수용성·MQL.',
+      url:'https://it.osgeurope.com/media/pdf/Italy/AD-ADO-VOL9.pdf'
+    },
+    yg500: {
+      brand:'YG-1',
+      short:'YG-1 DH500',
+      doc:'DH500 · 경화강 3xD',
+      docLong:'YG-1 DREAM DRILLS for HIGH HARDENED STEELS (DH500) 기술페이지 · RECOMMENDED CUTTING CONDITIONS (HRc55~60 열)',
+      cond:'경화강 전용 초경 드릴(HRc50~70), TiAlN, 3xD. Ø별 회전수와 이송 0.04 mm/rev.',
+      url:'https://www.visla.pl/att/wiertlo-weglik-5-1-tialn-50-70-hrc-20306.pdf'
+    },
+    ygalud: {
+      brand:'YG-1',
+      short:'YG-1 DREAM DRILLS-ALU',
+      doc:'D5433 · Vc 200',
+      docLong:'YG-1 DREAM DRILLS-ALU (D5432/D5433/D5434) · RECOMMENDED CUTTING CONDITIONS · 「Aluminum wrought alloy」 열',
+      cond:'알루미늄 전용 초경 드릴, Vc 200 m/min, Ø별 이송(mm/rev), 내부급유.',
+      url:'https://tooler.com/attachments/itemgroups/YG-1_Dream_Drills_Alu_D5433.pdf'
+    },
+    osghyp: {
+      brand:'OSG',
+      short:'OSG HYP-HP',
+      doc:'HYP-HP(O)-SC-3D',
+      docLong:'OSG 「HYP-HP(O)-SC-3D」 초경 스텝드릴 카탈로그 · CUTTING CONDITIONS 「Standard drilling」',
+      cond:'3xD 스텝드릴(탭 드릴용), EgiAs 코팅, 피삭재별 Vc와 Ø별 이송(mm/rev).',
+      url:'https://www.mastrogiannis.gr/catalogue_center/OSG/OSG_DRILLS/HYP-HP-SC-3D-EU-EN_WEB_0.pdf'
+    },
+    tung: {
+      brand:'Tungaloy',
+      short:'Tungaloy SH725',
+      doc:'Report 402-G · SH725',
+      docLong:'Tungaloy Report No.402-G · 「STANDARD CUTTING CONDITIONS For solid boring bar」 (SH725 / 경화강은 BX310)',
+      cond:'초경 솔리드 보링바 · 보링·프로파일링·모따기·백보링 · 내부쿨런트. 피삭재별 Vc와 f(mm/rev).',
+      url:'https://tungaloy.com/wpdata/wp-content/uploads/402.pdf'
+    }
+  };
+
+  /* =========================================================
+     2. 카탈로그 표 값
+        - 엔드밀: ladder = [Ø, Vc, fz]  (카탈로그 Ø별 값, 사이는 선형보간)
+        - 드릴류: vc = [하한, 상한],  f = [[Ø, f하한, f상한], ...]
+     ========================================================= */
+  var L4G_P = [[1,84,0.002],[2,91,0.005],[3,105,0.008],[4,119,0.016],[5,124,0.020],[6,131,0.025],[8,132,0.035],[10,128,0.039],[12,129,0.040],[16,138,0.040],[19,135,0.040]];
+  var L4G_M = [[1,42,0.002],[2,50,0.005],[3,54,0.008],[4,61,0.015],[5,62,0.020],[6,67,0.024],[8,66,0.035],[10,66,0.038],[12,64,0.037],[16,69,0.038],[19,67,0.039]];
+  var L4G_3545 = [[1,51,0.002],[2,59,0.005],[3,66,0.008],[4,73,0.016],[5,74,0.020],[6,79,0.026],[8,79,0.032],[10,79,0.032],[12,79,0.032],[16,85,0.032],[19,85,0.032]];
+  var L4G_4555 = [[1,34,0.001],[2,40,0.002],[3,40,0.004],[4,46,0.004],[5,46,0.006],[6,47,0.009],[8,53,0.014],[10,53,0.014],[12,55,0.015],[16,57,0.014],[19,55,0.013]];
+  var LALU = [[1,53,0.025],[2,71,0.035],[3,95,0.045],[4,125,0.055],[5,155,0.065],[6,190,0.075],[8,200,0.113],[10,250,0.131],[12,300,0.163],[14,265,0.183],[16,300,0.200],[18,225,0.225],[20,250,0.238]];
+
+  var FDRILL = [[3,0.06,0.12],[4,0.08,0.16],[5,0.10,0.20],[6,0.12,0.24],[7,0.14,0.26],[8,0.16,0.28],[9,0.18,0.30],[10,0.20,0.30],[12,0.21,0.30],[14,0.22,0.35],[16,0.25,0.36],[18,0.28,0.38],[20,0.30,0.40]];
+  var FALU_D = [[3,0.12,0.18],[4,0.14,0.22],[5,0.15,0.23],[6,0.17,0.25],[8,0.21,0.28],[10,0.24,0.30],[12,0.24,0.30],[14,0.25,0.35],[16,0.25,0.35],[18,0.28,0.38],[20,0.30,0.40]];
+
+  var FSTEP_STEEL = [[3,0.09,0.12],[4,0.10,0.15],[5,0.12,0.18],[6,0.14,0.20],[8,0.16,0.24],[10,0.18,0.27],[12,0.20,0.30],[14,0.22,0.35],[16,0.25,0.36],[18,0.28,0.38],[20,0.30,0.40]];
+  var FSTEP_GG = [[3,0.12,0.15],[4,0.13,0.18],[5,0.15,0.22],[6,0.18,0.25],[8,0.20,0.30],[10,0.23,0.33],[12,0.25,0.38],[14,0.30,0.43],[16,0.35,0.50],[18,0.38,0.55],[20,0.40,0.63]];
+  var FSTEP_AL = [[3,0.09,0.20],[4,0.10,0.24],[5,0.12,0.28],[6,0.14,0.34],[8,0.16,0.38],[10,0.18,0.45],[12,0.20,0.53],[14,0.22,0.57],[16,0.25,0.61],[18,0.28,0.63],[20,0.28,0.68]];
+  var FSTEP_H = [[3,0.03,0.05],[4,0.04,0.06],[5,0.05,0.07],[6,0.05,0.07],[8,0.06,0.08],[10,0.07,0.10],[12,0.09,0.12],[14,0.10,0.13],[16,0.10,0.13],[18,0.12,0.16],[20,0.14,0.18]];
+  var FBORE = [[3,0.01,0.08],[30,0.01,0.08]];
+
+  var MATS = {
+    s45c:{code:'S45C',  idx:'연강 · 탄소강',   ord:'P'},
+    sus: {code:'SUS304',idx:'오스테나이트 스테인리스', ord:'M'},
+    al:  {code:'AL6061',idx:'알루미늄 압출재', ord:'N'},
+    fc:  {code:'FC250', idx:'회주철',          ord:'K'},
+    skd: {code:'SKD11', idx:'합금공구강',      ord:'H'},
+    nak: {code:'NAK80', idx:'프리하든 금형강', ord:'H'}
+  };
+
+  var DATA = {
+    em: {
+      s45c:{src:'yg4g', z:4, ladder:L4G_P, note:'카탈로그 「비합금강·합금강·주철 ~HRc35」 열'},
+      sus: {src:'yg4g', z:4, ladder:L4G_M, note:'카탈로그 「Stainless steels」 열'},
+      al:  {src:'ygalu',z:2, ladder:LALU, note:'4G MILL에는 알루미늄 표가 없어 알루미늄 전용 2날 계열 적용 · 측면가공 ap 1.0D / ae 0.25D(Ø≤10)'},
+      fc:  {src:'yg4g', z:4, ladder:L4G_P, alt:true, note:'주철 전용 열이 없어 ~HRc35 열(비합금강·합금강·주철 공용) 적용'},
+      skd: {src:'yg4g', z:4, ladder:L4G_4555, note:'「HRc45~55」 열(담금질재). 소둔재(HRC~20)라면 ~HRc35 열을 쓰세요'},
+      nak: {src:'yg4g', z:4, ladder:L4G_3545, note:'「HRc35~45」 열(프리하든)'}
+    },
+    drill: {
+      s45c:{src:'osgado', vc:[80,120], f:FDRILL, note:'카탈로그 「Carbon Steel S50C」 열'},
+      sus: {src:'osgado', vc:[40,70],  f:FDRILL, note:'카탈로그 「Stainless Steel SUS304」 열 (ADO-SUS 전용 계열은 60~100)'},
+      al:  {src:'ygalud', vc:[200,200],f:FALU_D, note:'알루미늄 전용 드릴 표(알루미늄 압출재)'},
+      fc:  {src:'osgado', vc:[80,120], f:FDRILL, note:'카탈로그 「Cast Iron FC250」 열'},
+      skd: {src:'yg500',vc:[10,16],  f:[[3,0.04,0.04],[14,0.04,0.04]], note:'경화강 전용 드릴(DH500) HRc55~60 열 · 이송 0.04 mm/rev · HRc60 이상이면 8~13 m/min'},
+      nak: {src:'osgadox',vc:[30,60],  f:FDRILL, note:'프리하든 SKD61(미담금 34~40HRC) 열'}
+    },
+    step: {
+      s45c:{src:'osghyp', vc:[100,150],f:FSTEP_STEEL, note:'「Steel <700 N/mm²」 열'},
+      sus: {src:'osghyp', vc:[40,50],  f:FSTEP_STEEL, note:'「Stainless Steel <820 N/mm²」 열'},
+      al:  {src:'osghyp', vc:[60,110], f:FSTEP_AL,    note:'「A5052 / A7075」 열 (AL6061 대체 적용)'},
+      fc:  {src:'osghyp', vc:[150,200],f:FSTEP_GG,    note:'「GG(G) <180HB」 열. FC250(HB170~220) 상단이면 <300HB 열 100~150'},
+      skd: {src:'osghyp', vc:[15,25],  f:FSTEP_H,     note:'「Hardened Steel <60HRC」 열'},
+      nak: {src:'osghyp', vc:[15,25],  f:FSTEP_H,     note:'「Hardened Steel <60HRC」 열(프리하든 HRC40은 보수 적용)'}
+    },
+    boring: {
+      s45c:{src:'tung', vc:[40,140], f:FBORE, note:'「Carbon steels, Alloy steels (S55C, SCM440)」 열'},
+      sus: {src:'tung', vc:[40,140], f:FBORE, note:'「Stainless steels (SUS304, SUS316)」 열'},
+      al:  {src:'tung', vc:[90,200], f:FBORE, note:'「Aluminium alloys, Si<12%」 열'},
+      fc:  {src:'tung', vc:[30,100], f:FBORE, note:'「Grey cast irons FC250」 열'},
+      skd: {src:'tung', vc:[15,100], f:FBORE, useVc:30, warn:true, note:'경화강은 CBN 등급(BX310) 15~100 기준 — 초경 브레이징 바는 15~30에서 경절입'},
+      nak: {src:'tung', vc:[40,140], f:FBORE, note:'「Prehardened steels NAK80」 열'}
+    }
+  };
+
+  var TOOLS = {
+    em:    {name:'초경 엔드밀', d:10, fLabel:'날당 이송', fKey:'fz', fUnit:'mm'},
+    drill: {name:'초경 드릴',   d:8,  fLabel:'회전당 이송', fKey:'f', fUnit:'mm/rev'},
+    step:  {name:'스텝드릴',    d:10, fLabel:'회전당 이송', fKey:'f', fUnit:'mm/rev'},
+    boring:{name:'보링바',      d:20, fLabel:'회전당 이송', fKey:'f', fUnit:'mm/rev'}
+  };
+
+  /* =========================================================
+     3. 상태
+     ========================================================= */
+  var S = { tool:'em', mat:'s45c', d:10, z:4, vc:128, f:0.039, vcCustom:false, fCustom:false };
+
+  var MEM = window.sessionStorage;
+  function store(k,v){ try{ MEM.setItem(k, String(v)); }catch(e){} }
+  function load(k){ try{ return MEM.getItem(k); }catch(e){ return null; } }
+  var K = { tool:'c2.tool', mat:'c2.mat', d:'c2.d', z:'c2.z', vc:'c2.vc', f:'c2.f',
+            vcC:'c2.vcCustom', fC:'c2.fCustom' };
+
+  function f1(n){ return (Math.round(n*10)/10).toFixed(1); }
+  function f2(n){ return (Math.round(n*100)/100).toFixed(2); }
+  function f3(n){ return (Math.round(n*1000)/1000).toFixed(3); }
+  function num(n){ return Math.round(n).toLocaleString('ko-KR'); }
+  function clamp(v,lo,hi){ return Math.min(hi, Math.max(lo, v)); }
+  function isNum(v){ return typeof v === 'number' && isFinite(v); }
+
+  var PI = Math.PI;
+
+  /* 카탈로그 Ø별 표에서 값 뽑기 (idx: 1=Vc/f하한, 2=fz/f상한) */
+  function at(ladder, D, idx){
+    if (!ladder || !ladder.length) return 0;
+    var n = ladder.length;
+    if (D <= ladder[0][0]) return ladder[0][idx];
+    if (D >= ladder[n-1][0]) return ladder[n-1][idx];
+    for (var i=0;i<n-1;i++){
+      var a = ladder[i], b = ladder[i+1];
+      if (D >= a[0] && D <= b[0]){
+        var t = (D - a[0]) / (b[0] - a[0]);
+        return a[idx] + (b[idx] - a[idx]) * t;
+      }
+    }
+    return ladder[n-1][idx];
+  }
+
+  function cell(){ return DATA[S.tool][S.mat]; }
+
+  function recVc(){
+    var c = cell();
+    if (c.ladder) return Math.round(at(c.ladder, S.d, 1));
+    if (isNum(c.useVc)) return c.useVc;
+    return Math.round((c.vc[0] + c.vc[1]) / 2);
+  }
+  function recF(){
+    var c = cell();
+    if (c.ladder) return Math.round(at(c.ladder, S.d, 2) * 1000) / 1000;
+    var lo = at(c.f, S.d, 1), hi = at(c.f, S.d, 2);
+    return Math.round(((lo + hi) / 2) * 1000) / 1000;
+  }
+  function fRange(){
+    var c = cell();
+    if (c.ladder) return null;
+    return [at(c.f, S.d, 1), at(c.f, S.d, 2)];
+  }
+
+  function setFromCatalog(){
+    S.vc = recVc();
+    S.f = recF();
+    S.vcCustom = false;
+    S.fCustom = false;
+    store(K.vc, S.vc); store(K.f, S.f);
+    store(K.vcC,'0'); store(K.fC,'0');
+  }
+
+  /* =========================================================
+     4. DOM
+     ========================================================= */
+  var $ = function(id){ return document.getElementById(id); };
+  var dIn = $('dIn'), vcIn = $('vcIn'), fzIn = $('fzIn');
+  var rpmOut = $('rpmOut'), fOut = $('fOut'), droTop = $('droTop'), droFoot = $('droFoot'), droWarn = $('droWarn');
+  var rpmWrap = $('rpmWrap'), fWrap = $('fWrap');
+  var vcHint = $('vcHint'), fHint = $('fHint');
+
+  function bump(el){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+  function paintChips(){
+    var tb = document.querySelectorAll('#toolChips .chip');
+    for (var i=0;i<tb.length;i++) tb[i].setAttribute('aria-pressed', tb[i].getAttribute('data-tool') === S.tool);
+    var mb = document.querySelectorAll('#matChips .chip');
+    for (var j=0;j<mb.length;j++) mb[j].setAttribute('aria-pressed', mb[j].getAttribute('data-mat') === S.mat);
+    var zb = document.querySelectorAll('#zChips button');
+    for (var k=0;k<zb.length;k++) zb[k].setAttribute('aria-pressed', parseInt(zb[k].getAttribute('data-z'),10) === S.z);
+    var qb = document.querySelectorAll('#quickD button');
+    for (var m=0;m<qb.length;m++) qb[m].setAttribute('aria-pressed', parseFloat(qb[m].getAttribute('data-qd')) === S.d);
+  }
+
+  function isMill(){ return S.tool === 'em'; }
+
+  function render(){
+    var t = TOOLS[S.tool], c = cell(), src = SRC[c.src];
+    var isM = isMill();
+    var fr = fRange();
+
+    /* 라벨 */
+    $('fieldZ').hidden = !isM;
+    $('fLabel').textContent = t.fLabel;
+    $('fKey').textContent = t.fKey;
+    $('fUnit').textContent = t.fUnit;
+    $('dKey').textContent = (S.tool === 'boring') ? '가공 내경 mm' : 'Ø mm';
+
+    /* 추천 버튼 */
+    vcHint.textContent = '추천 ' + (isM ? recVc() : c.vc[0] + '~' + c.vc[1]);
+    fHint.textContent = '추천 ' + f3(recF());
+    vcHint.classList.toggle('on', S.vcCustom);
+    fHint.classList.toggle('on', S.fCustom);
+
+    /* 입력값 */
+    if (document.activeElement !== dIn)  dIn.value  = String(S.d);
+    if (document.activeElement !== vcIn) vcIn.value = String(S.vc);
+    if (document.activeElement !== fzIn) fzIn.value = f3(S.f);
+
+    /* 계산 */
+    var ok = S.d > 0 && S.vc > 0 && S.f > 0;
+    var rpm = ok ? (1000 * S.vc) / (PI * S.d) : 0;
+    var perRev = isM ? S.z * S.f : S.f;
+    var feed = ok ? rpm * perRev : 0;
+    var rpmSet = ok ? Math.round(rpm/10)*10 : 0;
+    var feedSet = ok ? Math.round(feed/10)*10 : 0;
+
+    if (ok){
+      rpmOut.textContent = num(rpm);
+      fOut.textContent = num(feed);
+      $('spRev').textContent = f2(perRev) + ' mm/rev';
+      $('spSet').textContent = 'S' + rpmSet.toLocaleString('ko-KR') + ' · F' + feedSet.toLocaleString('ko-KR');
+      $('spGcode').textContent = 'S' + rpmSet + ' M03 / F' + feedSet;
+    } else {
+      rpmOut.textContent = '—'; fOut.textContent = '—';
+      $('spRev').textContent = '—'; $('spSet').textContent = '—'; $('spGcode').textContent = '—';
+    }
+
+    /* 카탈로그 범위 / 부가값 */
+    var extraRow = $('spExtraRow');
+    if (isM){
+      extraRow.hidden = true;
+      var lo = 1e9, hi = -1e9;
+      for (var q=0;q<c.ladder.length;q++){
+        if (c.ladder[q][1] < lo) lo = c.ladder[q][1];
+        if (c.ladder[q][1] > hi) hi = c.ladder[q][1];
+      }
+      $('spRange').textContent = 'Vc ' + Math.round(lo) + '~' + Math.round(hi) + ' (Ø' + c.ladder[0][0] + '~' + c.ladder[c.ladder.length-1][0] + ' 표) · fz Ø별';
+    } else {
+      extraRow.hidden = false;
+      if (S.tool === 'drill' || S.tool === 'step'){
+        $('spExtraLabel').textContent = '구멍 제거량 (추정)';
+        $('spExtra').textContent = ok ? f1((PI/4) * S.d * S.d * feedSet / 1000) + ' cm³/min' : '—';
+      } else {
+        $('spExtraLabel').textContent = 'Vc · f (카탈로그) · Ø' + S.d;
+        $('spExtra').textContent = c.vc[0] + '~' + c.vc[1] + ' m/min · ' + f2(fr[0]) + '~' + f2(fr[1]);
+      }
+      $('spRange').textContent = 'Vc ' + c.vc[0] + '~' + c.vc[1] + ' · f ' + f2(fr[0]) + '~' + f2(fr[1]) + ' mm/rev';
+    }
+
+    /* DRO */
+    droTop.innerHTML = t.name + (S.tool === 'boring' ? ' <i>내경</i>' : ' <i>Ø</i>') + S.d + ' <i>·</i> ' + MATS[S.mat].code;
+    if (isM){
+      droFoot.textContent = S.z + '날 · fz ' + f3(S.f) + ' · Vc ' + S.vc;
+    } else {
+      droFoot.textContent = 'f ' + f3(S.f) + ' mm/rev · Vc ' + S.vc;
+    }
+
+    var warn = '';
+    if (ok && rpmSet > 12000) warn = '⚠ 주축 최대 회전수 확인';
+    else if (ok && S.tool === 'drill' && S.d <= 3 && rpm > 15000) warn = '⚠ 고속 · 공구 파손 주의';
+    droWarn.textContent = warn;
+    droWarn.classList.toggle('on', !!warn);
+
+    /* 출처 명판 */
+    $('srcBrand').textContent = src.brand;
+    $('srcDoc').textContent = src.doc;
+    if (isM){
+      $('srcMain').innerHTML = 'Ø' + S.d + ' · Vc <em>' + S.vc + '</em> m/min · fz <em>' + f3(S.f) + '</em> mm/날 · ' + S.z + '날';
+    } else {
+      $('srcMain').innerHTML = 'Vc <em>' + c.vc[0] + '~' + c.vc[1] + '</em> m/min · f <em>' + f2(fr[0]) + '~' + f2(fr[1]) + '</em> mm/rev (Ø' + S.d + ')';
+    }
+    $('srcCond').textContent = src.cond;
+    $('srcNote').textContent = c.note || '';
+    $('srcLink').href = src.url;
+
+    /* 하단 주의 */
+    var n = '카탈로그 추천값은 <b>출발점</b>입니다. 기계 강성·공구 돌출·쿨런트·소재 경도에 따라 조정하세요.';
+    if (S.mat === 'skd') n += ' SKD11은 담금질 경도에 따라 조건이 크게 달라집니다.';
+    if (c.warn) n += ' ⚠ 이 조합은 카탈로그 적용 범위를 벗어날 수 있습니다.';
+    $('noteMain').innerHTML = n;
+
+    paintChips();
+  }
+
+  /* =========================================================
+     5. 이벤트
+     ========================================================= */
+  $('toolChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-tool]'); if (!b) return;
+    var id = b.getAttribute('data-tool');
+    if (id === S.tool) return;
+    S.tool = id;
+    S.d = TOOLS[id].d;
+    S.z = DATA[id][S.mat].z || 4;
+    store(K.tool,S.tool); store(K.d,S.d); store(K.z,S.z);
+    setFromCatalog();
+    render(); bump(rpmWrap); bump(fWrap);
+  });
+
+  $('matChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-mat]'); if (!b) return;
+    var id = b.getAttribute('data-mat');
+    if (id === S.mat) return;
+    S.mat = id;
+    store(K.mat,S.mat);
+    var c = cell();
+    if (c.z) { S.z = c.z; store(K.z,S.z); }
+    setFromCatalog();
+    render(); bump(rpmWrap); bump(fWrap);
+  });
+
+  $('zChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-z]'); if (!b) return;
+    S.z = parseInt(b.getAttribute('data-z'), 10);
+    store(K.z, S.z);
+    render(); bump(fWrap);
+  });
+
+  $('quickD').addEventListener('click', function(e){
+    var b = e.target.closest('[data-qd]'); if (!b) return;
+    setD(parseFloat(b.getAttribute('data-qd')));
+  });
+
+  var steps = document.querySelectorAll('[data-step="d"]');
+  for (var i=0;i<steps.length;i++){
+    steps[i].addEventListener('click', function(){
+      var dir = parseFloat(this.getAttribute('data-dir'));
+      var next = S.d + dir * (S.d < 4 ? 0.1 : (S.d < 10 ? 0.5 : 1));
+      setD(Math.round(next*100)/100);
+    });
+  }
+
+  function setD(v){
+    if (!isNum(v)) return;
+    v = clamp(Math.round(v*100)/100, 0.5, 200);
+    var prev = S.d;
+    S.d = v;
+    store(K.d, S.d);
+    if (Math.abs(prev - v) > 1e-9){
+      if (!S.vcCustom || !S.fCustom){
+        var c = cell();
+        if (!S.vcCustom) S.vc = recVc();
+        if (!S.fCustom)  S.f  = recF();
+        store(K.vc,S.vc); store(K.f,S.f);
+      }
+    }
+    render(); bump(rpmWrap); bump(fWrap);
+  }
+
+  dIn.addEventListener('input', function(){
+    var v = parseFloat(this.value);
+    if (!isNum(v)) return;
+    var bounded = clamp(v, 0.5, 200);
+    if (Math.abs(bounded - S.d) < 1e-9) return;
+    var prev = S.d;
+    S.d = bounded;
+    store(K.d, S.d);
+    if (!S.vcCustom) S.vc = recVc();
+    if (!S.fCustom)  S.f  = recF();
+    store(K.vc,S.vc); store(K.f,S.f);
+    render(); bump(rpmWrap); bump(fWrap);
+  });
+  dIn.addEventListener('blur', function(){ this.value = String(S.d); });
+
+  vcIn.addEventListener('input', function(){
+    var v = parseFloat(this.value);
+    if (!isNum(v)) return;
+    S.vc = clamp(v, 1, 2000);
+    S.vcCustom = Math.abs(S.vc - recVc()) > 1e-9;
+    store(K.vc, S.vc); store(K.vcC, S.vcCustom ? '1' : '0');
+    render(); bump(rpmWrap); bump(fWrap);
+  });
+  vcIn.addEventListener('blur', function(){ this.value = String(S.vc); });
+
+  fzIn.addEventListener('input', function(){
+    var v = parseFloat(this.value);
+    if (!isNum(v)) return;
+    S.f = clamp(v, 0.001, 2);
+    S.fCustom = Math.abs(S.f - recF()) > 1e-9;
+    store(K.f, S.f); store(K.fC, S.fCustom ? '1' : '0');
+    render(); bump(fWrap);
+  });
+  fzIn.addEventListener('blur', function(){ this.value = f3(S.f); });
+
+  vcHint.addEventListener('click', function(){
+    S.vc = recVc(); S.vcCustom = false;
+    store(K.vc,S.vc); store(K.vcC,'0');
+    render(); bump(rpmWrap);
+  });
+  fHint.addEventListener('click', function(){
+    S.f = recF(); S.fCustom = false;
+    store(K.f,S.f); store(K.fC,'0');
+    render(); bump(fWrap);
+  });
+
+  /* =========================================================
+     6. 탭
+     ========================================================= */
+  function showTab(name){
+    var isCalc = name === 'calc';
+    $('tab-calc').hidden = !isCalc;
+    $('tab-ref').hidden = isCalc;
+    var tabs = document.querySelectorAll('.tab');
+    for (var i=0;i<tabs.length;i++){
+      tabs[i].setAttribute('aria-selected', tabs[i].getAttribute('data-tab') === name);
+    }
+    try{ MEM.setItem('c2.tab', name); }catch(e){}
+    window.scrollTo(0,0);
+  }
+  var tabBtns = document.querySelectorAll('.tab');
+  for (var t2=0;t2<tabBtns.length;t2++){
+    tabBtns[t2].addEventListener('click', function(){ showTab(this.getAttribute('data-tab')); });
+  }
+
+  /* =========================================================
+     7. 기준표 탭 만들기
+     ========================================================= */
+  var TOOL_ORDER = ['em','drill','step','boring'];
+
+  function matrixHtml(){
+    var out = [];
+    out.push('<div class="h1">피삭재별 카탈로그 값 <em>Ø10 기준</em></div>');
+    var mats = ['s45c','sus','al','fc','skd','nak'];
+    for (var i=0;i<mats.length;i++){
+      var m = mats[i], M = MATS[m];
+      out.push('<div class="mcard">');
+      out.push('<div class="mcard-h"><b>' + M.code + '</b><span>' + M.idx + '</span><u>' + M.ord + '</u></div>');
+      for (var j=0;j<TOOL_ORDER.length;j++){
+        var tk = TOOL_ORDER[j], c = DATA[tk][m], src = SRC[c.src], T = TOOLS[tk];
+        var vcTxt, fTxt, fUnitTxt;
+        if (c.ladder){
+          var v = Math.round(at(c.ladder, 10, 1));
+          var fzv = Math.round(at(c.ladder, 10, 2) * 1000) / 1000;
+          vcTxt = v + '<i>m/min</i>';
+          fTxt = fzv.toFixed(3);
+          fUnitTxt = 'mm/날 fz';
+        } else {
+          vcTxt = c.vc[0] + '~' + c.vc[1] + '<i>m/min</i>';
+          var lo = at(c.f, 10, 1), hi = at(c.f, 10, 2);
+          fTxt = f2(lo) + '~' + f2(hi);
+          fUnitTxt = 'mm/rev f';
+        }
+        out.push('<div class="mrow">');
+        out.push('<div class="tn">' + T.name + '</div>');
+        out.push('<div class="tv">' + vcTxt + '</div>');
+        out.push('<div class="tf"><span class="fd">' + fTxt + '</span><span>' + fUnitTxt + '</span>' +
+                 '<span class="tag">' + src.short + '</span>' +
+                 (c.alt ? '<span class="warn">공용 열</span>' : '') +
+                 (c.warn ? '<span class="warn">범위 밖 주의</span>' : '') + '</div>');
+        out.push('<div class="tf" style="color:var(--ink-3)">' + c.note + '</div>');
+        out.push('</div>');
+      }
+      out.push('</div>');
+    }
+    return out.join('');
+  }
+
+  function sourceHtml(){
+    var order = ['yg4g','ygalu','osgado','osgadox','yg500','ygalud','osghyp','tung'];
+    var ix = {em:'엔드밀', drill:'드릴', step:'스텝드릴', boring:'보링바'};
+    var out = [];
+    for (var i=0;i<order.length;i++){
+      var k = order[i], s = SRC[k], used = [];
+      for (var tk in DATA){
+        for (var mk in DATA[tk]){
+          if (DATA[tk][mk].src === k && used.indexOf(ix[tk]) < 0) used.push(ix[tk]);
+        }
+      }
+      out.push('<div class="srccard">');
+      out.push('<div class="tagrow"><span class="bd">' + s.brand + '</span><span class="ix">' + used.join(' · ') + '</span></div>');
+      out.push('<b>' + s.docLong + '</b>');
+      out.push('<p>' + s.cond + '</p>');
+      out.push('<a href="' + s.url + '" rel="noreferrer">' + s.url + '</a>');
+      out.push('</div>');
+    }
+    return out.join('');
+  }
+
+  $('matrix').innerHTML = matrixHtml();
+  $('sourceList').innerHTML = sourceHtml();
+
+  /* =========================================================
+     8. 시작
+     ========================================================= */
+  function restore(){
+    var tool = load(K.tool); if (tool && TOOLS[tool]) S.tool = tool;
+    var mat = load(K.mat); if (mat && MATS[mat]) S.mat = mat;
+    var d = parseFloat(load(K.d)); if (isNum(d) && d >= 0.5 && d <= 200) S.d = d;
+    var z = parseInt(load(K.z), 10); if (isNum(z) && z >= 1 && z <= 12) S.z = z;
+    var vc = parseFloat(load(K.vc)); if (isNum(vc) && vc >= 1 && vc <= 2000) S.vc = vc;
+    var f = parseFloat(load(K.f)); if (isNum(f) && f > 0) S.f = f;
+    S.vcCustom = load(K.vcC) === '1';
+    S.fCustom  = load(K.fC) === '1';
+    if (!S.vcCustom) S.vc = recVc();
+    if (!S.fCustom)  S.f  = recF();
+  }
+
+  restore();
+  render();
+  var tab = null;
+  try{ tab = MEM.getItem('c2.tab'); }catch(e){}
+  showTab(tab === 'ref' ? 'ref' : 'calc');
+})();
+</script>
+</body>
+</html>
